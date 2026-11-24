@@ -1,6 +1,6 @@
 // `*.flow.json`: the model as JSON (SPEC §10). Reading checks the shape and every reference, so a
 // hand-written or generated file that would break the canvas is refused with a clear message.
-import type { FlowModel, Review, ReviewFix, ReviewNote } from './metamodel'
+import { VALUE_CLASSES, type FlowModel, type Review, type ReviewFix, type ReviewNote } from './metamodel'
 import { cleanShape } from './random'
 
 export const FILE_EXTENSION = '.flow.json'
@@ -77,6 +77,10 @@ export function parseModel(text: string): FlowModel {
 /** Simulation fields added in 6b are optional: one a file holds in a form Flow cannot use (unknown shape, number out of range) is dropped, the rest of the file opens. */
 function sanitizeSim(m: FlowModel): void {
   for (const n of m.nodes) {
+    // Value class and the wait flag belong to tasks and sub-processes only; anything else in a file is dropped.
+    const activity = n.type === 'task' || n.type === 'subProcess'
+    if (n.value !== undefined && !(activity && VALUE_CLASSES.includes(n.value))) delete n.value
+    if (n.isWait !== undefined && !(activity && n.isWait === true)) delete n.isWait
     if (!n.sim || typeof n.sim !== 'object') continue
     for (const key of ['durationShape', 'waitShape'] as const) {
       if (!(key in n.sim)) continue

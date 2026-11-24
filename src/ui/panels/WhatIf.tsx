@@ -116,7 +116,7 @@ export function ExportButton({ run }: { run: RunResult }) {
     setMsg(null)
     try {
       const entries = pins.length >= 2 || !compare ? pins : compare ? [pinRun(compare.base.result, 'Base', []), pinRun(compare.scenario.result, compare.name || 'Scenario', compare.described)] : []
-      const sheets = buildWorkbookSheets({ result: run.result, formula: run.formula, pins: entries, targets, judge, date: todayIso() })
+      const sheets = buildWorkbookSheets({ result: run.result, formula: run.formula, pins: entries, targets, judge, date: todayIso(), model: run.model })
       const name = await saveExport(xlsxFileName(run.result), 'xlsx', async () => xlsxBlob(sheets))
       setMsg(name ? `Saved ${name}` : null)
     } catch (e) {
@@ -125,7 +125,7 @@ export function ExportButton({ run }: { run: RunResult }) {
   }
   return (
     <span className="wi-export">
-      <button className="btn" onClick={go} title="An Excel file: Summary, Elements, Lanes, Scenarios" data-testid="run-xlsx">
+      <button className="btn" onClick={go} title="An Excel file: Summary, Elements, Lanes, Value, Scenarios" data-testid="run-xlsx">
         <Download size={13} /> Excel (.xlsx)
       </button>
       {msg && (
@@ -495,7 +495,7 @@ function CompareExcel({ compare }: { compare: NonNullable<ReturnType<typeof useR
     setMsg(null)
     try {
       const entries = pins.length >= 2 ? pins : [pinRun(compare.base.result, 'Base', []), pinRun(compare.scenario.result, compare.name || 'Scenario', compare.described)]
-      const sheets = buildWorkbookSheets({ result: compare.scenario.result, pins: entries, targets, judge, date: todayIso() })
+      const sheets = buildWorkbookSheets({ result: compare.scenario.result, pins: entries, targets, judge, date: todayIso(), model: compare.scenario.model })
       const name = await saveExport(xlsxFileName(compare.scenario.result, `what-if ${compare.name || 'Scenario'}`), 'xlsx', async () => xlsxBlob(sheets))
       setMsg(name ? `Saved ${name}` : null)
     } catch (e) {

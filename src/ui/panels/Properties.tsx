@@ -11,6 +11,7 @@ import {
   AlignStartVertical,
   AlignVerticalDistributeCenter,
   ArrowDown, ArrowLeftRight, ArrowUp, FolderOpen, Group, Plus, Route, Trash2, Ungroup } from 'lucide-react'
+import { ValueSelect } from './ValueSelect'
 import type { EventPosition, EventTrigger, FlowModel, FlowNode, GatewayKind, LoopKind, TaskKind } from '../../core/metamodel'
 import { GATEWAY_KINDS, LOOP_KINDS, TASK_KINDS, triggerLabel } from '../choices'
 import {
@@ -39,6 +40,7 @@ import {
   triggersFor,
   updateNode,
   type NodePatch,
+  setIsWait,
 } from '../../core/ops'
 import { canGroup, groupSelection, ungroupSelection } from '../actions'
 import { cardForElement } from '../../data/help'
@@ -164,6 +166,18 @@ function NodeProps({ model, n }: { model: FlowModel; n: FlowNode }) {
       {where && <p className="muted">In {where}</p>}
       <NameField id={n.id} value={n.name} multiline placeholder={n.type === 'task' ? 'Verb + object, e.g. Check invoice' : n.type === 'gateway' ? 'A question, e.g. Invoice OK?' : undefined} />
 
+
+      {(n.type === 'task' || n.type === 'subProcess') && (
+        <>
+          <Field label="Value class" help="simulation">
+            <ValueSelect node={n} testid="value-class" />
+          </Field>
+          <label className="check" title="A step whose time is only waiting (a tray, a courier, a customer's reply): its duration counts as waiting, not as work, in the per-class figures of Run">
+            <input type="checkbox" checked={!!n.isWait} onChange={(e) => apply((m) => setIsWait(m, n.id, e.target.checked))} data-testid="is-wait" />
+            This step is a wait (nobody works on it)
+          </label>
+        </>
+      )}
       {n.type === 'task' && (
         <>
           <Field label="Type" help="task-types">

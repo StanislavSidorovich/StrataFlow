@@ -18,7 +18,9 @@ import { NumField } from './NumField'
 import { QueuePanel } from './QueuePanel'
 import { ShapeCell } from './ShapeCell'
 import { SimRunTab } from './SimRun'
-import { MAX_CSS, PanelResizer, RowHighlight, useRowLink, usePanelHeight } from './rowLink'
+import { MAX_CSS, PanelResizer, RowHighlight, useFocusNote, useFocusOn, useRowLink, usePanelHeight } from './rowLink'
+import { ValueSelect } from './ValueSelect'
+import { useValueTags } from '../valueTags'
 import './simTables.css'
 
 export interface Kpis {
@@ -83,6 +85,7 @@ export function SimulatePanel() {
   const a = analyses.find((x) => x.poolId === pool) ?? analyses[0]
   const unit = UNIT_NAMES[model.sim?.unit ?? 'min']
   const size = usePanelHeight()
+  const note = useFocusNote((s) => s.note)
   return (
     <section
       className={`check-panel sim-panel${size.collapsed ? ' is-collapsed' : ''}`}
@@ -126,6 +129,11 @@ export function SimulatePanel() {
           <X size={14} />
         </button>
       </header>
+      {note && !size.collapsed && (
+        <p className="muted sim-focus-note" role="status" data-testid="sim-focus-note">
+          {note}
+        </p>
+      )}
       {size.collapsed ? null : tab === 'run' ? <SimRunTab a={a} model={model} /> : !a ? <p className="check-clean">Draw a process with a start event first.</p> : tab === 'play' ? <PlayTab a={a} unit={unit} /> : <FiguresTab a={a} model={model} unit={unit} />}
     </section>
   )
@@ -195,6 +203,8 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
   const apply = useEditor((s) => s.apply)
   const baseline = useSim((s) => s.baseline)
   const row = useRowLink()
+  const focusOn = useFocusOn()
+  const valueTags = useValueTags((s) => s.on)
   const rated = hasRates(model)
   const [showAll, setShowAll] = useState(false)
   const k: Kpis = { name: model.name || a.name, cycleTime: a.cycleTime, processingTime: a.processingTime, waitingTime: a.waitingTime, efficiency: a.efficiency, cost: a.cost, unit }
@@ -264,6 +274,10 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
             <option value="d">days</option>
           </select>
         </label>
+        <label className="check" title="Draw VA, BVA or NVA on the corner of every task. The letters carry the meaning; the colours only help.">
+          <input type="checkbox" checked={valueTags} onChange={(e) => useValueTags.setState({ on: e.target.checked })} data-testid="sim-value-tags" />
+          Show value classes
+        </label>
         <label title="How many new cases arrive per time unit (for how busy each lane is)">
           New cases per {unit === 'days' ? 'day' : unit}{' '}
           <NumField value={model.sim?.arrivals} placeholder="—" onCommit={(v) => commit((m) => setSimSettings(m, { arrivals: v }), 'sim:arrivals')} testid="sim-arrivals" />
@@ -283,6 +297,7 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
             <th title={`Waiting time before it starts, in ${unit}: the average`}>Waiting</th>
             <th title="How the waiting varies around its average">Spread</th>
             <th>Cost</th>
+            <th title="Value-adding analysis: VA (the customer pays for it), BVA (the business needs it), NVA (waste). Tab goes down the list from one class to the next.">Value</th>
           </tr>
         </thead>
         <tbody>
@@ -293,7 +308,7 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
               <tr key={s.id} {...row(s.id, s.missing ? 'is-missing' : undefined)}>
                 <td className="sim-no">{i + 1}</td>
                 <td className="sim-name">
-                  <button className="link" onClick={() => useEditor.getState().select([s.id])} title={label}>
+                  <button className="link" onClick={() => focusOn(s.id)} title={`${label}: show it on the diagram`}>
                     {label}
                   </button>
                 </td>
@@ -305,6 +320,7 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
                 </td>
                 <td>{node ? <ShapeCell node={node} which="wait" unit={unit} /> : ''}</td>
                 <td>{s.event ? '' : <NumField value={node?.sim?.cost} placeholder="0" onCommit={(v) => edit(s.id, 'cost', v)} testid={`cost:${s.name}`} />}</td>
+                <td>{node && <ValueSelect node={node} />}</td>
               </tr>
             )
           })}
@@ -361,7 +377,7 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
             {boundaries.map((b) => (
               <tr key={b.id} {...row(b.id)}>
                 <td className="sim-name">
-                  <button className="link" onClick={() => useEditor.getState().select([b.id])}>
+                  <button className="link" onClick={() => focusOn(b.id)}>
                     {labelOf(model, b.id)}
                   </button>
                   {' · '}

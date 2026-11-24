@@ -7,6 +7,7 @@ import {
   POOL_HEADER,
   POOL_SIZE,
   SIZES,
+  VALUE_CLASSES,
   type AnnotationSize,
   type Bounds,
   type Side,
@@ -25,6 +26,7 @@ import {
   type SimFigures,
   type SimSettings,
   type TaskKind,
+  type ValueClass,
 } from './metamodel'
 import { adaptRoute, crossesAny, route } from './routing'
 import { shapeMean, shiftShape, validateShape } from './random'
@@ -819,9 +821,11 @@ export function convertActivity(m: FlowModel, id: string, to: 'task' | 'subProce
   if (!n || (n.type !== 'task' && n.type !== 'subProcess')) throw new ModelError('Only a task or a sub-process converts')
   if (n.type === to) return
   if (n.type === 'subProcess' && m.nodes.some((x) => x.parentId === id)) throw new ModelError('Ungroup the sub-process first, or empty it')
-  const { participantId, laneId, parentId, name, loop } = n
+  const { participantId, laneId, parentId, name, loop, value, isWait } = n
   m.nodes[i] = to === 'task' ? { id, name, participantId, laneId, parentId, type: 'task', kind: 'task' } : { id, name, participantId, laneId, parentId, type: 'subProcess', collapsed: true }
   if (loop) (m.nodes[i] as { loop?: LoopKind }).loop = loop
+  if (value) m.nodes[i].value = value
+  if (isWait) m.nodes[i].isWait = true
 }
 
 export function setFlow(m: FlowModel, id: string, patch: { name?: string; condition?: string }): void {
@@ -1488,6 +1492,23 @@ export function setSim(m: FlowModel, id: string, patch: Partial<Record<FigureKey
     else sim[key] = v
   }
   setOrClear(n, sim)
+}
+
+/** Value class (VA / BVA / NVA) of a task or sub-process; undefined clears it. Events, gateways and the rest have none. */
+export function setValueClass(m: FlowModel, id: string, value: ValueClass | undefined): void {
+  const n = nodeOrThrow(m, id)
+  if (n.type !== 'task' && n.type !== 'subProcess') throw new ModelError('Only a task or a sub-process has a value class')
+  if (value !== undefined && !VALUE_CLASSES.includes(value)) throw new ModelError(`Unknown value class ${String(value)}`)
+  if (value === undefined) delete n.value
+  else n.value = value
+}
+
+/** Marks a task or sub-process as modelling a wait: its duration then counts as waiting, not as work, in the per-class figures. */
+export function setIsWait(m: FlowModel, id: string, on: boolean): void {
+  const n = nodeOrThrow(m, id)
+  if (n.type !== 'task' && n.type !== 'subProcess') throw new ModelError('Only a task or a sub-process can model a wait')
+  if (on) n.isWait = true
+  else delete n.isWait
 }
 
 const setOrClear = (n: { sim?: SimFigures }, sim: SimFigures) => {

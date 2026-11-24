@@ -3,27 +3,90 @@
 //    selected on the canvas lights its row and scrolls the table to it.
 // 2. The panel's height: a handle between canvas and panel, fold / maximise buttons, the height kept in localStorage.
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { useReactFlow, type ReactFlowInstance } from '@xyflow/react'
 import { create } from 'zustand'
+import { focusView } from '../../core/focusView'
+import { nodeOf, pageOf } from '../../core/ops'
 import { useEditor } from '../store'
 
 // ---------------------------------------------------------------- row <-> element
 
 const useHover = create<{ id: string | null }>()(() => ({ id: null }))
 
-/** Props for a table row that stands for an element: `<tr {...row(id)}>`. */
+/** A short line under the panel's title: what a click on a row did that was not plain (it opened a sub-process page). */
+export const useFocusNote = create<{ note: string | null }>()(() => ({ note: null }))
+let noteTimer: ReturnType<typeof setTimeout> | undefined
+const say = (note: string) => {
+  useFocusNote.setState({ note })
+  clearTimeout(noteTimer)
+  noteTimer = setTimeout(() => useFocusNote.setState({ note: null }), 5000)
+}
+
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+/** More elements than this: the move is a short one. */
+const BIG_MODEL = 150
+
+/**
+ * Selects the element and brings it into view: opens the page of the collapsed sub-process it sits in (and says so),
+ * then pans, and zooms in a little when it is small, only if it is not already fully in view (core/focusView).
+ * Clicks only, never hover: the screen must not move while the pointer runs down a table.
+ */
+export function focusElement(flow: ReactFlowInstance, id: string) {
+  const s = useEditor.getState()
+  const m = s.model
+  const node = nodeOf(m, id)
+  if (!node) return
+  const page = pageOf(m, id) ?? null
+  const moved = page !== s.page
+  if (moved) {
+    s.openPage(page)
+    const host = page ? nodeOf(m, page) : undefined
+    say(page ? `"${node.name || node.type}" is inside the collapsed sub-process "${host?.name || 'sub-process'}": its page is open.` : `"${node.name || node.type}" is on the main process: back there.`)
+  }
+  s.select([id])
+  const go = () => {
+    const box = useEditor.getState().model.diagram.shapes[id]
+    const pane = document.querySelector('.react-flow')?.getBoundingClientRect()
+    if (!box || !pane) return
+    const next = focusView(flow.getViewport(), { width: pane.width, height: pane.height }, box)
+    if (!next) return
+    const duration = reducedMotion() ? 0 : m.nodes.length > BIG_MODEL ? 120 : 280
+    void flow.setViewport(next, { duration })
+  }
+  // A new page is fitted by the canvas first (after a frame); look again once that has happened.
+  if (moved) setTimeout(go, 450)
+  else requestAnimationFrame(go)
+}
+
+/** Props for a table row that stands for an element: `<tr {...row(id)}>`. Click or Enter on the row selects and focuses it. */
 export function useRowLink() {
   const selection = useEditor((s) => s.selection)
+  const flow = useReactFlow()
   return (id: string, extra?: string) => ({
     'data-el': id,
     className: ['sim-row', selection.includes(id) ? 'is-selected' : '', extra ?? ''].filter(Boolean).join(' '),
+    // Focusable by click so Enter works on the row; not a tab stop, so Tab goes from field to field.
+    tabIndex: -1,
     onMouseEnter: () => useHover.setState({ id }),
     onMouseLeave: () => useHover.setState((s) => (s.id === id ? { id: null } : s)),
     onClick: (e: { target: EventTarget }) => {
       // Typing in a field or pressing its picker is not a request to jump to the element.
       if ((e.target as HTMLElement).closest('input, select, button, a, label, textarea')) return
-      useEditor.getState().select([id])
+      focusElement(flow, id)
+    },
+    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+      if (e.key === 'Enter' && e.target === e.currentTarget) {
+        e.preventDefault()
+        focusElement(flow, id)
+      }
     },
   })
+}
+
+/** For the name button inside a row: the same as a click on the row. */
+export function useFocusOn() {
+  const flow = useReactFlow()
+  return (id: string) => focusElement(flow, id)
 }
 
 /** Lights the hovered row's element on the canvas, and scrolls the table to an element selected there. */

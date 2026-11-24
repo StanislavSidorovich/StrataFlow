@@ -18,7 +18,8 @@ import { hasRates, labelOf, sig } from '../../core/simLabels'
 import { overloadedLanes, whyRunHigher } from '../../core/runNotes'
 import { useShowElements } from './Check'
 import { useRowLink } from './rowLink'
-import { elementRows, laneRows, processRows } from '../../core/simTables'
+import { elementRows, laneRows, processRows, valueRows } from '../../core/simTables'
+import { VALUE_LABEL, valueSummary } from '../../core/valueClasses'
 import { useWhatIf } from '../whatIf'
 import { CopyTable, DurationHelper, ExportButton, PinButton, WhatIfSection } from './WhatIf'
 import './simRun.css'
@@ -219,6 +220,7 @@ function Results({ run, stale, unit, onRun }: { run: RunResult; stale: boolean; 
       {timed && <Strip r={r} f={f} unit={unit} />}
       {timed && <ProcessTable r={r} f={f} unit={unit} />}
       <ElementTable r={r} f={f} unit={unit} rated={rated} />
+      {timed && <ValueTable r={r} model={run.model} unit={unit} />}
       {timed && r.lanes.length > 0 && <LaneTable r={r} f={f} unit={unit} rated={rated} />}
       {timed && <LittleRow r={r} f={f} unit={unit} />}
       {r.unreached.length > 0 && (
@@ -434,6 +436,50 @@ function ElementTable({ r, f, unit, rated }: { r: SimResult; f?: Analysis; unit:
           })}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+/** Work and waiting per value class (VA / BVA / NVA / not set), per case. With no class set it shows "not set" only. */
+function ValueTable({ r, model, unit }: { r: SimResult; model: FlowModel; unit: string }) {
+  const v = useMemo(() => valueSummary(r, model), [r, model])
+  const rows = v.noneSet ? v.rows.filter((x) => x.key === 'none') : v.rows
+  return (
+    <div className="run-scroll">
+      <CopyTable rows={() => valueRows(r, model)} testid="run-copy-value" />
+      <table className="sim-table run-table" data-testid="run-table-value">
+        <thead>
+          <tr>
+            <th title="Value-adding analysis: set the class of each task in the Times and costs table or in Properties">Value class</th>
+            <th title="Steps of this class that the run reached">Steps</th>
+            <th title={`Work: processing time per case, in ${unit}. A step marked as a wait counts as waiting`}>Work per case</th>
+            <th>Share</th>
+            <th title={`Typed waiting, waiting for a person and steps marked as a wait, per case, in ${unit}`}>Waiting per case</th>
+            <th>Share</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((x) => (
+            <tr key={x.key} data-testid={`run-value:${x.key}`}>
+              <td>{VALUE_LABEL[x.key]}</td>
+              <td className="run-num">{x.tasks}</td>
+              <td className="run-num">{fmt(x.work)}</td>
+              <td className="run-num">{pct(x.workShare)}</td>
+              <td className="run-num">{fmt(x.waiting)}</td>
+              <td className="run-num">{pct(x.waitShare)}</td>
+            </tr>
+          ))}
+          <tr data-testid="run-value:total">
+            <td>Total</td>
+            <td />
+            <td className="run-num">{fmt(v.totalWork)}</td>
+            <td />
+            <td className="run-num">{fmt(v.totalWaiting)}</td>
+            <td />
+          </tr>
+        </tbody>
+      </table>
+      {v.noneSet && <p className="muted run-unreached">No step has a value class yet: choose VA, BVA or NVA in the Value column of Times and costs.</p>}
     </div>
   )
 }

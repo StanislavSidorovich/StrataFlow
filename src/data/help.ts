@@ -441,6 +441,7 @@ export const HELP_CARDS: HelpCard[] = [
       'Cycle time efficiency = theoretical cycle time (processing only) / cycle time. Below 10–20 % is common: most of a case is waiting, and that is where redesign starts.',
       'A lane is a resource pool: utilisation = new cases per time unit × work per case in the lane / people in the lane. Near 100 % queues grow fast; above 100 % they never stop growing.',
       'Keep as AS-IS remembers the figures; change the model into the TO-BE and every figure shows the change.',
+      'Value classes: mark each task VA (the customer pays for it), BVA (the business needs it: a rule, a control, a report) or NVA (waste). Use the Value column of Times and costs, one row after the next with Tab, or the Properties field. A step that only waits (a tray, a courier) gets "This step is a wait", so its time counts as waiting. Run then shows work and waiting per case for each class, and Show value classes draws the letters on the diagram. Click a row to find its element on the canvas.',
       'Run it: the flow analysis gives averages. Simulate → Run sends hundreds of invented cases through the process, with random arrivals and random times and a limited number of people, and puts every figure next to its formula. It also shows what the formula cannot see: how long cases wait for a person. Start with Simulation levels.',
     ],
     whenToUse: ['"takes 10 minutes", "on average"', '"in 30 % of the cases"', '"two clerks", "50 orders a day"', 'comparing AS-IS with TO-BE'],

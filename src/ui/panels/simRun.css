@@ -198,3 +198,29 @@
 .run-why { margin: 2px 0 6px; }
 .run-overmark { color: var(--error); font-size: 0.85em; white-space: nowrap; }
 .run-banner .link { font: inherit; }
+
+/* Value classes (VA / BVA / NVA): the letters carry the meaning; colour and border style only help (colour-blind safe pair) */
+.value-select { max-width: 76px; }
+.sim-focus-note { margin: 2px 12px 4px; font-size: 12px; }
+.value-tag {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  z-index: 5;
+  padding: 0 5px;
+  min-width: 22px;
+  border-radius: 8px;
+  border: 2px solid var(--vt, #0072b2);
+  background: var(--vt-bg, #0072b2);
+  color: var(--vt-fg, #fff);
+  font: 700 10px/14px var(--q-font-sans);
+  letter-spacing: 0.02em;
+  text-align: center;
+  pointer-events: none;
+}
+.value-tag.is-VA { --vt: #0072b2; --vt-bg: #0072b2; --vt-fg: #fff; }
+.value-tag.is-BVA { --vt: #8f5200; --vt-bg: #fff3e0; --vt-fg: #6b3d00; border-style: dashed; }
+.value-tag.is-NVA { --vt: #a4262c; --vt-bg: #fff; --vt-fg: #a4262c; border-style: dotted; border-width: 2px; }
+.dark .value-tag.is-VA { --vt: #56b4e9; --vt-bg: #56b4e9; --vt-fg: #06283d; }
+.dark .value-tag.is-BVA { --vt: #e69f00; --vt-bg: #3a2800; --vt-fg: #ffd27a; }
+.dark .value-tag.is-NVA { --vt: #ff8a80; --vt-bg: #2a1213; --vt-fg: #ff8a80; }

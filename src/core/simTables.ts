@@ -4,6 +4,8 @@ import { UNIT_NAMES, type Analysis } from './analysis'
 import { deltaOf, pinTable, summaryRows, type PinnedRun, type Targets } from './whatIf'
 import type { Cell, Sheet } from './xlsx'
 import type { SimResult } from './simulate'
+import type { FlowModel } from './metamodel'
+import { VALUE_LABEL, valueSummary } from './valueClasses'
 
 const bold = (v: string): Cell => ({ v, bold: true })
 const head = (...cols: string[]): Cell[] => cols.map(bold)
@@ -50,6 +52,22 @@ export function laneRows(r: SimResult, f?: Analysis): Cell[][] {
     const q = f?.queues.find((x) => x.laneId === l.laneId)
     rows.push([l.name || 'Lane', l.capacity, pctCell(l.utilisation.mean), pctCell(l.utilisation.half), pctCell(res?.utilisation), l.avgQueue, l.maxQueue, r.level === 3 ? l.meanWait : null, q && !q.overloaded ? q.wait : null, l.fixedCost, l.unitCost, l.totalCost])
   }
+  return rows
+}
+
+/** Value-adding analysis: work and waiting per case for VA / BVA / NVA / not set. Only "not set" while no step has a class. */
+export function valueRows(r: SimResult, model: FlowModel): Cell[][] {
+  const u = UNIT_NAMES[r.unit]
+  const v = valueSummary(r, model)
+  const rows: Cell[][] = [head('Value class', 'Steps run', `Work per case (${u})`, 'Share of work', `Waiting per case (${u})`, 'Share of waiting')]
+  for (const x of v.rows) {
+    if (v.noneSet && x.key !== 'none') continue
+    rows.push([VALUE_LABEL[x.key], x.tasks, x.work, pctCell(x.workShare), x.waiting, pctCell(x.waitShare)])
+  }
+  rows.push(['Total', null, v.totalWork, pctCell(v.totalWork > 0 ? 1 : undefined), v.totalWaiting, pctCell(v.totalWaiting > 0 ? 1 : undefined)])
+  rows.push([])
+  rows.push(['Sums over all steps (person-time), per case started. A step marked as a wait counts its duration as waiting. Waits of events are under Not set.'])
+  if (v.noneSet) rows.push(['No step has a value class yet: set VA / BVA / NVA in the Simulate table or in Properties.'])
   return rows
 }
 
@@ -102,9 +120,11 @@ export interface WorkbookInput {
   judge?: string
   /** For the Summary sheet; the page passes today's date, tests a fixed one. */
   date: string
+  /** For the Value sheet; without it the sheet is left out. */
+  model?: FlowModel
 }
 
-/** Summary, Elements, Lanes, Scenarios. */
+/** Summary, Elements, Lanes, Value, Scenarios. */
 export function buildWorkbookSheets(i: WorkbookInput): Sheet[] {
   const r = i.result
   const u = UNIT_NAMES[r.unit]
@@ -122,10 +142,12 @@ export function buildWorkbookSheets(i: WorkbookInput): Sheet[] {
   ]
   const summary = [...info, ...processRows(r, i.formula)]
   if (r.notes.length) summary.push([], head('Notes'), ...r.notes.map((n): Cell[] => [n]))
+  const value: Sheet[] = i.model ? [{ name: 'Value', rows: valueRows(r, i.model), widths: [34, 12, 20, 16, 20, 16] }] : []
   return [
     { name: 'Summary', rows: summary, widths: [44, 22, 18, 14] },
     { name: 'Elements', rows: elementRows(r), widths: [28, 14, 12, 12, 12, 12, 12, 12, 16, 12, 12, 14, 16, 14, 12, 12] },
     { name: 'Lanes', rows: laneRows(r, i.formula), widths: [26, 10, 16, 14, 18, 12, 12, 18, 22, 14, 14, 12] },
+    ...value,
     { name: 'Scenarios', rows: scenarioRows(i.pins, i.targets, i.judge), widths: [34, 40, 28, 16, 16, 14, 12] },
   ]
 }

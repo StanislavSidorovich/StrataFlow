@@ -8,6 +8,8 @@ import type { FlowNode, LoopKind } from '../../core/metamodel'
 import { rename, resizeElement, resizeLane } from '../../core/ops'
 import { useEditor } from '../store'
 import { useRun } from '../simRun'
+import { useValueTags } from '../valueTags'
+import { VALUE_TITLE } from '../panels/ValueSelect'
 import { count, fmt } from '../panels/simFormat'
 import { ContextPad } from './ContextPad'
 
@@ -164,6 +166,7 @@ export function BpmnShape({ data, width = 0, height = 0, selected }: NodeProps<S
   const level = useRun((s) => s.last?.result.level)
   const ranOn = useRun((s) => s.last?.model)
   const stale = useEditor((s) => !!badge && s.model !== ranOn)
+  const tag = useValueTags((s) => (s.on && (el.type === 'task' || el.type === 'subProcess') ? el.value : undefined))
   return (
     <div className={`bpmn-shape bpmn-${el.type}${selected ? ' is-selected' : ''}${data.change ? ` chg-${data.change.status}` : ''}`} style={{ width, height }} data-testid={`${el.type}:${el.name}`}>
       {data.change && <ChangeBadge change={data.change} where="shape" />}
@@ -175,6 +178,11 @@ export function BpmnShape({ data, width = 0, height = 0, selected }: NodeProps<S
         <span className={`run-badge${badge.worst ? ' is-worst' : ''}${stale ? ' is-stale' : ''}`} title="Last run: times it ran, average time, average wait for a person (Simulate → Run)" data-testid={`badge:${el.name}`}>
           {count(badge.completed)}× · {fmt(badge.time)}
           {level === 3 && ` · wait ${fmt(badge.wait)}`}
+        </span>
+      )}
+      {tag && (
+        <span className={`value-tag is-${tag}`} title={`Value class: ${VALUE_TITLE[tag]}`} data-testid={`value-tag:${el.name}`}>
+          {tag}
         </span>
       )}
       {data.token && <span className="token-mark" title="A case is here (Simulate → Play a case)" data-testid={`token:${el.name}`} />}

@@ -30,7 +30,15 @@ interface NodeBase {
   parentId?: string
   /** Figures for the time and cost analysis (stage 6): an activity's work, an intermediate event's wait. */
   sim?: SimFigures
+  /** Value class of a task or sub-process (value-adding analysis); absent = not set. Kept in .flow.json only, never in the .bpmn. */
+  value?: ValueClass
+  /** A task or sub-process that models a wait (a duration, but nobody works): its time counts as waiting in the per-class figures. */
+  isWait?: boolean
 }
+
+/** Value-adding analysis: value-adding, business value-adding (needed by the business, not by the customer), non-value-adding. */
+export type ValueClass = 'VA' | 'BVA' | 'NVA'
+export const VALUE_CLASSES: ValueClass[] = ['VA', 'BVA', 'NVA']
 
 /**
  * Time and cost of one run of an activity, in the model's time unit (Dumas et al., quantitative analysis).
