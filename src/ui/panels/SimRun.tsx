@@ -18,6 +18,7 @@ import { hasRates, labelOf, sig } from '../../core/simLabels'
 import { overloadedLanes, whyRunHigher } from '../../core/runNotes'
 import { useShowElements } from './Check'
 import { useRowLink } from './rowLink'
+import { numberOf } from '../../core/stepNumbers'
 import { elementRows, laneRows, processRows, valueRows } from '../../core/simTables'
 import { VALUE_LABEL, valueSummary } from '../../core/valueClasses'
 import { useWhatIf } from '../whatIf'
@@ -377,6 +378,7 @@ function ProcessTable({ r, f, unit }: { r: SimResult; f?: Analysis; unit: string
 
 function ElementTable({ r, f, unit, rated }: { r: SimResult; f?: Analysis; unit: string; rated: boolean }) {
   const row = useRowLink()
+  const ranOn = useRun((s) => s.last?.model)
   const rows = useMemo(
     () =>
       r.elements.filter((e) => {
@@ -394,10 +396,11 @@ function ElementTable({ r, f, unit, rated }: { r: SimResult; f?: Analysis; unit:
   const select = (id: string) => useEditor.getState().select([id])
   return (
     <div className="run-scroll">
-      <CopyTable rows={() => elementRows(r)} testid="run-copy-elements" />
+      <CopyTable rows={() => elementRows(r, ranOn)} testid="run-copy-elements" />
       <table className="sim-table run-table" data-testid="run-table-elements">
         <thead>
           <tr>
+            <th title="Step number, as drawn with Aa → Show step numbers">#</th>
             <th>{level1 ? 'Element' : 'Activity'}</th>
             {level1 && <th>Type</th>}
             <th title="Times it was entered, over all runs">Started</th>
@@ -416,6 +419,7 @@ function ElementTable({ r, f, unit, rated }: { r: SimResult; f?: Analysis; unit:
             const step = f?.steps.find((s) => s.id === e.id)
             return (
               <tr key={e.id} {...row(e.id, people && longest > 0 && e.resourceWait.mean === longest ? 'is-worst' : undefined)} data-testid={`run-el:${e.name}`}>
+                <td className="sim-no">{ranOn ? numberOf(ranOn, e.id) ?? '' : ''}</td>
                 <td className="sim-name">
                   <button className="link" onClick={() => select(e.id)} title={e.name || e.type}>
                     {e.name || e.type}

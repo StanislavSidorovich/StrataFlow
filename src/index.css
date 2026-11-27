@@ -2367,3 +2367,33 @@ button.link {
 :root[data-export='slides'] .bpmn-pool-header {
   border-right-width: 2px;
 }
+
+/* Step numbers (Aa → Step numbers). A small pill outside the shape, away from the name, the flows' ends, the value tag
+   (top left of a task) and the issue mark (top right); its text follows the diagram text size, so it reads at L and XL. */
+.step-no {
+  position: absolute;
+  z-index: 6;
+  padding: 0 5px;
+  min-width: 18px;
+  border-radius: 8px;
+  border: 1.5px solid var(--text, #1f2933);
+  background: var(--canvas-bg, #fff);
+  color: var(--text, #1f2933);
+  font: 700 calc(10px * var(--label-scale, 1))/calc(13px * var(--label-scale, 1)) var(--q-font-sans);
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+/* A task: under its lower left corner. */
+.step-no.is-task { top: calc(100% + 2px); left: 0; }
+/* An event: off its upper left corner (its name is under it). A boundary event: to the right of it, level with its middle (its name is under it). */
+.step-no.is-event { right: calc(100% - 4px); bottom: calc(100% - 4px); }
+.step-no.is-event.is-boundary { top: 50%; bottom: auto; right: auto; left: calc(100% + 2px); transform: translateY(-50%); }
+/* A gateway: off its lower left corner (its name is above it). */
+.step-no.is-gateway { right: calc(100% - 6px); top: calc(100% - 4px); }
+.look-checks { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.look-checks .check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.look-checks .check input:disabled + * , .look-checks input:disabled { cursor: not-allowed; }
+.check-step { font-weight: 700; font-variant-numeric: tabular-nums; border: 1px solid var(--panel-border); border-radius: 8px; padding: 0 5px; margin-right: 4px; white-space: nowrap; }

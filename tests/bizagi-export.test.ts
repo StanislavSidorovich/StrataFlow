@@ -96,13 +96,13 @@ describe('Bizagi entry sheet', () => {
     const text = JSON.stringify(body)
     expect(rows).toBeGreaterThan(0)
     expect(text).toContain('Interval between arrivals')
-    const interval = body.find((r) => r[3] === 'Interval between arrivals')!
-    expect(interval[5]).toBe(10080) // one week, as Bizagi wants it
-    const arrivalsCount = body.find((r) => r[3] === 'Trigger counter (Max. arrival count)')!
-    expect(arrivalsCount[5]).toBe(200)
-    const time = body.find((r) => r[3] === 'Processing time')!
-    expect(time.slice(4, 10)).toEqual(['Triangular', null, 60, 30, 120, null]) // Most likely, Min, Max
-    const shares = body.filter((r) => typeof r[3] === 'string' && (r[3] as string).startsWith('Share of the flow')).map((r) => r[5])
+    const interval = body.find((r) => r[4] === 'Interval between arrivals')!
+    expect(interval[6]).toBe(10080) // one week, as Bizagi wants it
+    const arrivalsCount = body.find((r) => r[4] === 'Trigger counter (Max. arrival count)')!
+    expect(arrivalsCount[6]).toBe(200)
+    const time = body.find((r) => r[4] === 'Processing time')!
+    expect(time.slice(5, 11)).toEqual(['Triangular', null, 60, 30, 120, null]) // Most likely, Min, Max
+    const shares = body.filter((r) => typeof r[4] === 'string' && (r[4] as string).startsWith('Share of the flow')).map((r) => r[6])
     expect(shares.sort()).toEqual([10, 90])
   })
 
@@ -119,9 +119,9 @@ describe('Bizagi entry sheet', () => {
     lane.capacity = 3
     m.sim = { unit: 'min', arrivals: 1 }
     const { sheets } = bizagiSheet(m)
-    const row = sheets[0].rows.find((r) => r[0] === '3 Resources')!
-    expect(row[2]).toBe('Clerk')
-    expect(row[5]).toBe(3)
+    const row = sheets[0].rows.find((r) => r[1] === '3 Resources')!
+    expect(row[3]).toBe('Clerk')
+    expect(row[6]).toBe(3)
   })
 })
 
@@ -177,9 +177,9 @@ describe('Bizagi simulation copy', () => {
     const { model } = forBizagiSimulation(waits())
     model.sim = { unit: 'h', arrivals: 1 }
     const rows = bizagiSheet(model).sheets[0].rows
-    const time = rows.filter((r) => r[3] === 'Processing time')
-    expect(time.map((r) => r[2]).sort()).toEqual(['Next day', 'Reply'])
-    expect(time.find((r) => r[2] === 'Reply')!.slice(4, 10)).toEqual(['Triangular', null, 720, 240, 1440, null])
+    const time = rows.filter((r) => r[4] === 'Processing time')
+    expect(time.map((r) => r[3]).sort()).toEqual(['Next day', 'Reply'])
+    expect(time.find((r) => r[3] === 'Reply')!.slice(5, 11)).toEqual(['Triangular', null, 720, 240, 1440, null])
   })
   it('leaves the names of sequence flows out of the copy (a named flow after a gateway fails in Bizagi), not the gateway question', async () => {
     const m = diamond()
@@ -214,7 +214,7 @@ describe('Bizagi simulation copy', () => {
     restoreFlowNames(copy, m)
     expect(copy.flows.find((f) => f.id === outs[0].id)!.name).toBe('Yes')
     const rows = bizagiSheet(copy).sheets[0].rows
-    expect(rows.find((r) => typeof r[3] === 'string' && (r[3] as string).includes('(Yes)'))).toBeTruthy()
+    expect(rows.find((r) => typeof r[4] === 'string' && (r[4] as string).includes('(Yes)'))).toBeTruthy()
     expect(JSON.stringify(rows)).toContain('Scenario duration: 200 cases')
     expect(JSON.stringify(rows)).toContain('1400 days')
   })

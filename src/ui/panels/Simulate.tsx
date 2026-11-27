@@ -21,6 +21,7 @@ import { SimRunTab } from './SimRun'
 import { MAX_CSS, PanelResizer, RowHighlight, useFocusNote, useFocusOn, useRowLink, usePanelHeight } from './rowLink'
 import { ValueSelect } from './ValueSelect'
 import { useValueTags } from '../valueTags'
+import { numberOf } from '../../core/stepNumbers'
 import './simTables.css'
 
 export interface Kpis {
@@ -289,7 +290,7 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
       <table className="sim-table" data-testid="sim-steps">
         <thead>
           <tr>
-            <th title="Row number, in the order of the table">#</th>
+            <th title="Step number, as drawn with Aa → Show step numbers (a sub-process's own steps: 4.1, 4.2)">#</th>
             <th>Activity</th>
             <th title="Expected runs per case: 0.3 = in 30 % of cases, 1.25 = once plus a 25 % rework">Runs</th>
             <th title={`Processing time of one run, in ${unit}: the average`}>Duration</th>
@@ -301,12 +302,12 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
           </tr>
         </thead>
         <tbody>
-          {steps.map((s, i) => {
+          {steps.map((s) => {
             const node = nodeOf(model, s.id)
             const label = labelOf(model, s.id)
             return (
               <tr key={s.id} {...row(s.id, s.missing ? 'is-missing' : undefined)}>
-                <td className="sim-no">{i + 1}</td>
+                <td className="sim-no">{numberOf(model, s.id) ?? ''}</td>
                 <td className="sim-name">
                   <button className="link" onClick={() => focusOn(s.id)} title={`${label}: show it on the diagram`}>
                     {label}

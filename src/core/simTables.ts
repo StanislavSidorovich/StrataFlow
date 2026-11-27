@@ -6,6 +6,7 @@ import type { Cell, Sheet } from './xlsx'
 import type { SimResult } from './simulate'
 import type { FlowModel } from './metamodel'
 import { VALUE_LABEL, valueSummary } from './valueClasses'
+import { numberOf } from './stepNumbers'
 
 const bold = (v: string): Cell => ({ v, bold: true })
 const head = (...cols: string[]): Cell[] => cols.map(bold)
@@ -30,16 +31,17 @@ export function processRows(r: SimResult, f?: Analysis): Cell[][] {
   return rows
 }
 
-export function elementRows(r: SimResult): Cell[][] {
+/** With the model, a first column "#" holds the step number (the one drawn with Show step numbers). */
+export function elementRows(r: SimResult, model?: FlowModel): Cell[][] {
   const u = UNIT_NAMES[r.unit]
   const rows: Cell[][] = [
-    head('Name', 'Type', 'Instances started', 'Instances completed', `Avg time (${u})`, `Min time (${u})`, `Max time (${u})`, `Total time (${u})`, `Avg time waiting for a person (${u})`, `Min wait (${u})`, `Max wait (${u})`, `Standard deviation of wait (${u})`, `Total time waiting for a person (${u})`, `Avg typed wait (${u})`, 'Total fixed cost', 'Total unit cost'),
+    head(...(model ? ['#'] : []), 'Name', 'Type', 'Instances started', 'Instances completed', `Avg time (${u})`, `Min time (${u})`, `Max time (${u})`, `Total time (${u})`, `Avg time waiting for a person (${u})`, `Min wait (${u})`, `Max wait (${u})`, `Standard deviation of wait (${u})`, `Total time waiting for a person (${u})`, `Avg typed wait (${u})`, 'Total fixed cost', 'Total unit cost'),
   ]
   for (const e of r.elements) {
     if (e.type === 'dataObject' || e.type === 'dataStore' || e.type === 'annotation') continue
     const t = e.time
     const w = e.resourceWait
-    rows.push([e.name || e.type, e.type, e.started, e.completed, t.n ? t.mean : null, t.n ? t.min : null, t.n ? t.max : null, t.n ? t.total : null, w.n ? w.mean : null, w.n ? w.min : null, w.n ? w.max : null, w.n ? w.sd : null, w.n ? w.total : null, e.typedWait.n ? e.typedWait.mean : null, e.fixedCost, e.unitCost])
+    rows.push([...(model ? [numberOf(model, e.id) ?? null] : []), e.name || e.type, e.type, e.started, e.completed, t.n ? t.mean : null, t.n ? t.min : null, t.n ? t.max : null, t.n ? t.total : null, w.n ? w.mean : null, w.n ? w.min : null, w.n ? w.max : null, w.n ? w.sd : null, w.n ? w.total : null, e.typedWait.n ? e.typedWait.mean : null, e.fixedCost, e.unitCost])
   }
   return rows
 }
@@ -145,7 +147,7 @@ export function buildWorkbookSheets(i: WorkbookInput): Sheet[] {
   const value: Sheet[] = i.model ? [{ name: 'Value', rows: valueRows(r, i.model), widths: [34, 12, 20, 16, 20, 16] }] : []
   return [
     { name: 'Summary', rows: summary, widths: [44, 22, 18, 14] },
-    { name: 'Elements', rows: elementRows(r), widths: [28, 14, 12, 12, 12, 12, 12, 12, 16, 12, 12, 14, 16, 14, 12, 12] },
+    { name: 'Elements', rows: elementRows(r, i.model), widths: [...(i.model ? [8] : []), 28, 14, 12, 12, 12, 12, 12, 12, 16, 12, 12, 14, 16, 14, 12, 12] },
     { name: 'Lanes', rows: laneRows(r, i.formula), widths: [26, 10, 16, 14, 18, 12, 12, 18, 22, 14, 14, 12] },
     ...value,
     { name: 'Scenarios', rows: scenarioRows(i.pins, i.targets, i.judge), widths: [34, 40, 28, 16, 16, 14, 12] },

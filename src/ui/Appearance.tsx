@@ -4,6 +4,7 @@
 import { Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { applyBorders, readBorders, type Borders } from '../core/borders'
+import { setStepNumberMode, useStepNumbers } from './stepNumbers'
 import { applyShapeColour, readShapeColour } from '../core/shapeColors'
 import { CONTRAST_KEY, CONTRASTS, contrastVars, parseContrast, parseUiSize, UI_SIZE_KEY, UI_SIZES, uiScale, type Contrast, type UiSize } from '../core/readability'
 import { LABEL_SIZES, LABELS_KEY, labelScale, lookColor, lookVars, NO_LOOK, parseLabelSize, parseLook, setLookColor, SWATCHES, type LabelSize, type Look, type LookPart } from '../core/look'
@@ -50,6 +51,7 @@ export function AppearanceButton({ dark, onToggleTheme }: { dark: boolean; onTog
   const [labels, setLabels] = useState<LabelSize>(readLabelSize)
   const [uiSize, setUiSize] = useState<UiSize>(readUiSize)
   const [contrast, setContrast] = useState<Contrast>(readContrast)
+  const stepMode = useStepNumbers((s) => s.mode)
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
 
@@ -189,6 +191,19 @@ export function AppearanceButton({ dark, onToggleTheme }: { dark: boolean; onTog
             </div>
           </div>
           <div className="look-row">
+            <div className="look-label">Step numbers</div>
+            <div className="look-checks">
+              <label className="check" title="A small number on every task and sub-process, in the order of the flow (a sub-process's own steps: 4.1, 4.2). The same numbers head the tables; also in PNG and SVG export.">
+                <input type="checkbox" checked={stepMode !== 'off'} data-testid="step-numbers" onChange={(e) => setStepNumberMode(e.target.checked ? 'tasks' : 'off')} />
+                Show step numbers
+              </label>
+              <label className="check" title="E1, E2 on events, G1, G2 on gateways, 7a on a boundary event of step 7. Task numbers do not change.">
+                <input type="checkbox" checked={stepMode === 'all'} disabled={stepMode === 'off'} data-testid="step-numbers-all" onChange={(e) => setStepNumberMode(e.target.checked ? 'all' : 'tasks')} />
+                Also events and gateways
+              </label>
+            </div>
+          </div>
+          <div className="look-row">
             <div className="look-label">Diagram text</div>
             <div className="look-theme" role="radiogroup" aria-label="Diagram text size">
               {LABEL_SIZES.map((s) => (
@@ -225,6 +240,7 @@ export function AppearanceButton({ dark, onToggleTheme }: { dark: boolean; onTog
               setLook(NO_LOOK)
               setBorders('strong')
               setShapeColour(false)
+              setStepNumberMode('off')
               setLabels('M')
               setUiSize('M')
               setContrast(0)

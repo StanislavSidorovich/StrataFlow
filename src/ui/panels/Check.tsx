@@ -5,6 +5,7 @@ import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react'
 import type { FlowModel } from '../../core/metamodel'
 import { lintModel, RULES, summarize, type Issue, type Severity } from '../../core/lint'
 import { nodeOf, pageOf } from '../../core/ops'
+import { stepNumbers } from '../../core/stepNumbers'
 import { useEditor } from '../store'
 import { HelpQ } from './Help'
 
@@ -45,6 +46,7 @@ export function useShowElements() {
 
 export function CheckPanel() {
   const issues = useIssues()
+  const model = useEditor((s) => s.model)
   const showElements = useShowElements()
   const show = (i: Issue) => showElements(i.elements)
   return (
@@ -69,6 +71,10 @@ export function CheckPanel() {
                 <button className="check-issue" onClick={() => show(i)} title={`${i.rule}: ${RULES[i.rule].title}. Click to show it.`} data-testid={`issue:${i.rule}`}>
                   <Icon size={14} />
                   <span className="check-rule">{i.rule}</span>
+                  {(() => {
+                    const no = i.elements.map((id) => stepNumbers(model).numbers.get(id)).find(Boolean)
+                    return no ? <span className="check-step" title="Step number">{no}</span> : null
+                  })()}
                   <span>{i.message}</span>
                 </button>
                 <HelpQ card={i.card} />

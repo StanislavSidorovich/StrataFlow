@@ -156,7 +156,7 @@ export async function exportBizagiSheet(): Promise<{ note: string; problems: num
   // The names the copy leaves out are listed on a second sheet; the shares on the first keep them in their wording.
   const labels = flowLabelsSheet(model, copy)
   restoreFlowNames(copy, model)
-  const sheet = bizagiSheet(copy)
+  const sheet = bizagiSheet(copy, model)
   const name = await saveExport(bizagiSheetFileName(model), 'xlsx', async () => xlsxBlob([...sheet.sheets, ...(labels ? [labels] : [])]))
   if (!name) return null
   return { note: sheet.rows ? `Saved ${name}: ${sheet.rows} settings in Bizagi's units (minutes, Most likely / Min / Max) to type into Simulation View.` : `Saved ${name}: Flow holds no simulation figures yet, so the sheet only says so.`, problems: 0 }

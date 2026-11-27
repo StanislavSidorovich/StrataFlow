@@ -4,13 +4,14 @@
 // "Max. arrival count". One row per setting, grouped by simulation level. Pure function, no React.
 import { branchShares, convertTime, isDecision } from './analysis'
 import { labelMap } from './simLabels'
+import { stepNumbers } from './stepNumbers'
 import type { FlowModel, FlowNode, Shape, TimeUnit } from './metamodel'
 import type { Cell, Sheet } from './xlsx'
 
 const bold = (v: string): Cell => ({ v, bold: true })
 const r = (x: number) => Math.round(x * 1e4) / 1e4
 
-export const BIZAGI_COLUMNS = ['Level', 'Lane', 'Element', 'Setting', 'Distribution in Bizagi', 'Value / Mean', 'Most likely', 'Min', 'Max', 'Std deviation', 'Note']
+export const BIZAGI_COLUMNS = ['#', 'Level', 'Lane', 'Element', 'Setting', 'Distribution in Bizagi', 'Value / Mean', 'Most likely', 'Min', 'Max', 'Std deviation', 'Note']
 type Row = [string, string, string, string, string, Cell, Cell, Cell, Cell, Cell, string]
 
 export interface BizagiSheet {
@@ -37,9 +38,20 @@ const hasCost = (m: FlowModel) => m.lanes.some((l) => (l.useCost ?? 0) > 0 || (l
 
 const arrivals0 = (m: FlowModel) => m.sim?.arrivals
 
-export function bizagiSheet(m: FlowModel): BizagiSheet {
+/**
+ * `numbered` = the model the steps were numbered on (the user's own); the sheet is written from a copy that may have
+ * turned waits into activities, so the numbers must come from the original, by id.
+ */
+export function bizagiSheet(m: FlowModel, numbered: FlowModel = m): BizagiSheet {
+  const numbers = stepNumbers(numbered).numbers
   const unit: TimeUnit = m.sim?.unit ?? 'h'
   const label = labelMap(m)
+  // The Element column holds a label that is unique in the model: the id, and with it the number, is found by it.
+  const noByLabel = new Map<string, string>()
+  for (const [id, text] of label) {
+    const n = numbers.get(id)
+    if (n) noByLabel.set(text, n)
+  }
   const laneOf = (n: FlowNode) => m.lanes.find((l) => l.id === n.laneId)?.name?.trim() || m.participants.find((p) => p.id === n.participantId)?.name?.trim() || ''
   const rows: Row[] = []
   const figures = !!arrivals0(m) || m.nodes.some((n) => n.sim && Object.keys(n.sim).length > 0)
@@ -114,9 +126,9 @@ export function bizagiSheet(m: FlowModel): BizagiSheet {
     [],
   ]
   const body: Cell[][] = figures && rows.length
-    ? [BIZAGI_COLUMNS.map(bold), ...rows.map((x) => [...x])]
+    ? [BIZAGI_COLUMNS.map(bold), ...rows.map((x): Cell[] => [noByLabel.get(x[2]) ?? null, ...x])]
     : [['Flow holds no simulation figures yet (nothing typed in the Simulate tab): there is nothing to enter in Bizagi.']]
-  return { sheets: [{ name: 'Bizagi entry', rows: [...title, ...body], widths: [14, 22, 34, 44, 18, 12, 12, 10, 10, 12, 60] }], rows: figures ? rows.length : 0 }
+  return { sheets: [{ name: 'Bizagi entry', rows: [...title, ...body], widths: [7, 14, 22, 34, 44, 18, 12, 12, 10, 10, 12, 60] }], rows: figures ? rows.length : 0 }
 }
 
 export const bizagiSheetFileName = (m: FlowModel) => `${(m.name || 'process').trim().replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '-').toLowerCase()}-bizagi-entry.xlsx`
