@@ -17,6 +17,8 @@ Stages follow SPEC §12. A stage is done only when its acceptance criteria pass.
 
 - **After the project (2026-12-13):** B2 gateway share slider (a bar with a draggable divider), B5 counters on the elements during a run.
 
+- **Simulate table, from a Bizagi comparison (2026-11-30, not built):** (1) ~~visible captions over the Spread inputs (min / likely / max)~~ done 2026-11-30 (`.sim-param-cap` in `ShapeCell.tsx`; checked in the preview, no unit test, the panels have none); (2) a read-only Resource column (the lane, plus a second resource where a step needs two people) so the table maps to Bizagi's Resources tab; (3) warnings: a timed step without a resource, and a triangular shape whose likely value equals min or max (Bizagi showed zero time and zero resource use for such a step; the two causes were not separated); (4) the "Export for Bizagi simulation" figures sheet gets a Quantity column (must be 1 or more).
+
 **Now (2026-10-27), in this order:**
 - **A. Practical assignment, due 2026-11-01 (owner):** the owner's own model in the course style, made in Bizagi with Flow as a helper (Check, Review sheet on a classmate's model). Fix only what blocks it.
 - **B. Bizagi interop leftovers:** ~~gap after collapsing, `setCollapsed` lane, messages at one x, the note on call activities~~ done in v0.9.4. Left (Bizagi side, for later): Bizagi draws an annotation near a sub-process bigger and adds a dotted association that is not in our XML; on import a page's own lanes are merged into the sub-process lane. Not done in v0.9.4: shapes *below* a tall expanded sub-process do not move up (expanding never pushes them down, so there is no gap to close); check the collapse of case shop-order in Bizagi.

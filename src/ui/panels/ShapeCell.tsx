@@ -79,22 +79,27 @@ export function ShapeCell({ node, which, unit }: { node: FlowNode; which: 'durat
       )}
       {shape &&
         PARAMS[shape.kind].map((p) => (
-          <NumField
-            key={p.key}
-            small
-            label={`${which} ${p.label} of ${name}`}
-            title={`${p.title}, in ${unit}`}
-            placeholder={p.label}
-            testid={`${which}-${p.key}:${name}`}
-            value={(shape as unknown as Record<string, number | undefined>)[p.key]}
-            onCommit={(v) => {
-              if (v === undefined && !p.optional) return `Type the ${p.label}`
-              const next = { ...shape } as unknown as Record<string, number | undefined>
-              if (v === undefined) delete next[p.key]
-              else next[p.key] = v
-              return commit(next as unknown as Shape, p.key)
-            }}
-          />
+          // The caption stays visible once the box is filled (a placeholder disappears), so min / likely / max can be told apart.
+          <span key={p.key} className="sim-param">
+            <span className="sim-param-cap" aria-hidden="true" data-testid={`${which}-cap-${p.key}:${name}`}>
+              {p.label}
+            </span>
+            <NumField
+              small
+              label={`${which} ${p.label} of ${name}`}
+              title={`${p.title}, in ${unit}`}
+              placeholder={p.label}
+              testid={`${which}-${p.key}:${name}`}
+              value={(shape as unknown as Record<string, number | undefined>)[p.key]}
+              onCommit={(v) => {
+                if (v === undefined && !p.optional) return `Type the ${p.label}`
+                const next = { ...shape } as unknown as Record<string, number | undefined>
+                if (v === undefined) delete next[p.key]
+                else next[p.key] = v
+                return commit(next as unknown as Shape, p.key)
+              }}
+            />
+          </span>
         ))}
       <ShapeChart shape={shape} figure={figure} unit={unit} name={name} />
       {moved && (

@@ -38,6 +38,17 @@
   align-items: center;
   max-width: none;
 }
+/* A small caption over each parameter box of the shape: min / likely / max (σ for a normal). */
+.sim-param {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.sim-param-cap {
+  font-size: 10px;
+  line-height: 1.1;
+  color: var(--muted);
+}
 .sim-shape-hint {
   font-size: 11px;
   color: var(--muted);
