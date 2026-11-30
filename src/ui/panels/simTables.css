@@ -33,6 +33,22 @@
   font-weight: 400;
   color: var(--muted);
 }
+/* The three words sit over the three boxes of a shape: a 92px picker, then 46px boxes 3px apart (same numbers as figures.css). */
+.sim-table th .sim-th-slots {
+  display: flex;
+  gap: 3px;
+  padding-left: 95px;
+}
+.sim-table th .sim-th-slots > span {
+  flex: none;
+  width: 46px;
+  padding-left: 4px;
+  box-sizing: border-box;
+}
+.sim-slot {
+  width: 46px;
+  flex: none;
+}
 .sim-table tbody tr:last-child td {
   border-bottom: 0;
 }

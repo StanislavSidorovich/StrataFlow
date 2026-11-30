@@ -1,5 +1,6 @@
 // The shape of a duration or a wait: a picker (constant, exponential, normal, uniform, triangular) and the numbers
 // the shape needs. The typed figure stays the mean; uniform and triangular carry their own mean and write it back.
+import { Fragment } from 'react'
 import type { FlowNode, Shape } from '../../core/metamodel'
 import { setShape } from '../../core/ops'
 import { defaultShape, SHAPE_KINDS, SHAPE_LABELS, shapeMean, validateShape } from '../../core/random'
@@ -79,22 +80,25 @@ export function ShapeCell({ node, which, unit }: { node: FlowNode; which: 'durat
       )}
       {shape &&
         PARAMS[shape.kind].map((p) => (
-          <NumField
-            key={p.key}
-            small
-            label={`${which} ${p.label} of ${name}`}
-            title={`${p.title}, in ${unit}`}
-            placeholder={p.label}
-            testid={`${which}-${p.key}:${name}`}
-            value={(shape as unknown as Record<string, number | undefined>)[p.key]}
-            onCommit={(v) => {
-              if (v === undefined && !p.optional) return `Type the ${p.label}`
-              const next = { ...shape } as unknown as Record<string, number | undefined>
-              if (v === undefined) delete next[p.key]
-              else next[p.key] = v
-              return commit(next as unknown as Shape, p.key)
-            }}
-          />
+          <Fragment key={p.key}>
+            {/* A uniform shape has no "likely": an empty slot keeps max under the "max" heading of the table. */}
+            {shape.kind === 'uniform' && p.key === 'max' && <span className="sim-slot" aria-hidden="true" />}
+            <NumField
+              small
+              label={`${which} ${p.label} of ${name}`}
+              title={`${p.title}, in ${unit}`}
+              placeholder={p.label}
+              testid={`${which}-${p.key}:${name}`}
+              value={(shape as unknown as Record<string, number | undefined>)[p.key]}
+              onCommit={(v) => {
+                if (v === undefined && !p.optional) return `Type the ${p.label}`
+                const next = { ...shape } as unknown as Record<string, number | undefined>
+                if (v === undefined) delete next[p.key]
+                else next[p.key] = v
+                return commit(next as unknown as Shape, p.key)
+              }}
+            />
+          </Fragment>
         ))}
       <ShapeChart shape={shape} figure={figure} unit={unit} name={name} />
       {moved && (

@@ -294,9 +294,9 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
             <th>Activity</th>
             <th title="Expected runs per case: 0.3 = in 30 % of cases, 1.25 = once plus a 25 % rework">Runs</th>
             <th title={`Processing time of one run, in ${unit}: the average`}>Duration</th>
-            <th title="How the duration varies around its average (the flow analysis uses the average)">Spread<span className="sim-th-sub">min · likely · max</span></th>
+            <th title="How the duration varies around its average (the flow analysis uses the average)">Spread<span className="sim-th-sub sim-th-slots" aria-hidden="true"><span>min</span><span>likely</span><span>max</span></span></th>
             <th title={`Waiting time before it starts, in ${unit}: the average`}>Waiting</th>
-            <th title="How the waiting varies around its average">Spread<span className="sim-th-sub">min · likely · max</span></th>
+            <th title="How the waiting varies around its average">Spread<span className="sim-th-sub sim-th-slots" aria-hidden="true"><span>min</span><span>likely</span><span>max</span></span></th>
             <th>Cost</th>
             <th title="Value-adding analysis: VA (the customer pays for it), BVA (the business needs it), NVA (waste). Tab goes down the list from one class to the next.">Value</th>
           </tr>
