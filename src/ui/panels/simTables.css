@@ -12,9 +12,26 @@
   vertical-align: middle;
   border-bottom: 1px solid var(--panel-border);
 }
+/* No top padding on the scrolling body, so a pinned header sits flush with the edge (rows would show through a gap). */
+.sim-body {
+  padding-top: 0;
+}
+.sim-body > :first-child {
+  margin-top: 6px;
+}
+/* The grey header row stays at the top of the scrolling panel while its own table is in view (it never leaves a short table). */
 .sim-table th {
   white-space: nowrap;
-  background: color-mix(in srgb, var(--panel-border) 25%, transparent);
+  background: color-mix(in srgb, var(--panel-border) 25%, var(--panel-bg));
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.sim-table th .sim-th-sub {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--muted);
 }
 .sim-table tbody tr:last-child td {
   border-bottom: 0;
@@ -37,17 +54,6 @@
   flex-wrap: nowrap;
   align-items: center;
   max-width: none;
-}
-/* A small caption over each parameter box of the shape: min / likely / max (σ for a normal). */
-.sim-param {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-.sim-param-cap {
-  font-size: 10px;
-  line-height: 1.1;
-  color: var(--muted);
 }
 .sim-shape-hint {
   font-size: 11px;
