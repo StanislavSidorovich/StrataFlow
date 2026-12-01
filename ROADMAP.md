@@ -495,3 +495,9 @@ Edge cases: a message wait is a plain activity (a receive task also failed in th
 Built with: Claude Sonnet 5.5 (Claude Code).
 
 *2026-12-01: Simulate table: Resource column, warnings (likely = min or max, no people), Quantity in the Bizagi figures sheet. Built with: Sonnet 5.5 (Claude Code), effort medium.*
+
+### 2026-12-01 · Simulate: tabs inside Times and costs (v0.25.0)
+Owner, after moving three scenarios into Bizagi: one long table to scroll, Bizagi shows results in tabs by kind of object. Times and costs now has **Summary** (totals, time unit, arrivals, Little's law, notes), **Tasks** (the steps table and its warnings), **Resources** (roles table, role warnings, queues) and **Gateways** (decision shares, boundary events). The chosen tab is kept in this browser (`strataflow.sim.figureTab`); the tab bar sits outside the scrolling body, the pinned table header and the Excel exports are unchanged. A tab with warnings shows a count; an empty tab (no tasks, no roles, no decisions) shows a hint; a decision whose typed shares do not add up to 100 % (or exceed it) is marked on its last row.
+Edge cases: no storage (the tab is kept for this visit); a stored tab that no longer exists falls back to Summary; blank shares count as "share the rest", so only an over-100 sum is flagged then.
+Open question (owner, not built): finances (cost, one-off investments, payback) are outside this work.
+Built with: Sonnet 5.5 (Claude Code), effort medium.

@@ -44,9 +44,32 @@ const loadBaseline = (): Kpis | null => {
   }
 }
 
+export type FigureTab = 'summary' | 'tasks' | 'resources' | 'gateways'
+const FIGURE_TABS: FigureTab[] = ['summary', 'tasks', 'resources', 'gateways']
+const SUBTAB_KEY = 'strataflow.sim.figureTab'
+const loadSubTab = (): FigureTab => {
+  try {
+    const v = localStorage.getItem(SUBTAB_KEY) as FigureTab | null
+    return v && FIGURE_TABS.includes(v) ? v : 'summary'
+  } catch {
+    return 'summary'
+  }
+}
+/** Picks a figures tab and remembers it in this browser (kept for this visit only when storage is unavailable). */
+export function pickFigureTab(sub: FigureTab) {
+  useSim.setState({ sub })
+  try {
+    localStorage.setItem(SUBTAB_KEY, sub)
+  } catch {
+    /* private mode */
+  }
+}
+
 interface SimState {
   open: boolean
   tab: 'play' | 'figures' | 'run'
+  /** The tab inside Times and costs. */
+  sub: FigureTab
   pool: string | undefined
   play: PlayState | null
   baseline: Kpis | null
@@ -56,6 +79,7 @@ interface SimState {
 export const useSim = create<SimState>()((set) => ({
   open: false,
   tab: 'figures',
+  sub: loadSubTab(),
   pool: undefined,
   play: null,
   baseline: loadBaseline(),
@@ -246,8 +270,46 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
   const boundaries = model.nodes.filter(
     (n) => n.type === 'event' && n.position === 'boundary' && inPool(n) && model.flows.some((f) => f.kind === 'sequence' && f.source === n.id),
   )
+  const sub = useSim((s) => s.sub)
+  const laneIds = new Set(model.lanes.map((l) => l.id))
+  const taskWarnings = warnings.filter((w) => !laneIds.has(w.id))
+  const laneWarnings = warnings.filter((w) => laneIds.has(w.id))
+  /** The sum of a decision's typed shares when it is off: all typed and not 100, or more than 100. */
+  const gatewaySum = (gid: string) => {
+    const ps = model.flows.filter((f) => f.kind === 'sequence' && f.source === gid).map((f) => f.probability)
+    const set = ps.filter((p): p is number => p !== undefined)
+    if (set.length === 0) return undefined
+    const total = Math.round(set.reduce((x, y) => x + y, 0) * 1000) / 10
+    return set.length === ps.length ? (Math.abs(total - 100) > 0.05 ? total : undefined) : total > 100.05 ? total : undefined
+  }
+  const tabs: { id: FigureTab; label: string; warn: number; title: string }[] = [
+    { id: 'summary', label: 'Summary', warn: 0, title: "The totals of the scenario: cycle time, waiting, efficiency, cost, Little's law" },
+    { id: 'tasks', label: 'Tasks', warn: taskWarnings.length, title: 'Processing time, waiting and their spread, step by step' },
+    { id: 'resources', label: 'Resources', warn: laneWarnings.length, title: 'Roles: people, how busy they are, cost, queues' },
+    { id: 'gateways', label: 'Gateways', warn: 0, title: 'Shares of the branches after a decision and of boundary events' },
+  ]
+  const empty = (text: string) => (
+    <p className="muted sim-hint" data-testid="sim-empty">
+      {text}
+    </p>
+  )
   return (
-    <div className="sim-body sim-figures">
+    <>
+      <div className="sim-subtabs" role="tablist" aria-label="Times and costs" data-testid="sim-subtabs">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" aria-selected={sub === t.id} className={`btn${sub === t.id ? ' is-open' : ''}`} title={t.title} onClick={() => pickFigureTab(t.id)} data-testid={`sim-sub-${t.id}`}>
+            {t.label}
+            {t.warn > 0 && (
+              <span className="sim-sub-warn" title={`${t.warn} warning${t.warn > 1 ? 's' : ''}`}>
+                {' '}
+                ⚠{t.warn}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+      <div className="sim-body sim-figures" data-testid={`sim-pane-${sub}`}>
+      {sub === 'summary' && (<>
       <div className="sim-kpis" data-testid="sim-kpis">
         <Kpi label="Cycle time" value={a.cycleTime} base={baseline?.cycleTime} unit={unit} lowerIsBetter testid="kpi-cycle" title="Average time from start to end of a case" />
         <Kpi label="Processing" value={a.processingTime} base={baseline?.processingTime} unit={unit} lowerIsBetter testid="kpi-processing" title="Theoretical cycle time: only the work, no waiting" />
@@ -291,15 +353,26 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
 
       <Little a={a} model={model} unit={unit} />
 
-      {warnings.length > 0 && (
+      {a.notes.length > 0 && (
+        <ul className="sim-notes" data-testid="sim-notes">
+          {a.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+      </>)}
+
+      {sub === 'tasks' && (<>
+      {a.steps.length === 0 && empty('No tasks yet: draw a task between the start and the end event, and its times appear here.')}
+      {taskWarnings.length > 0 && (
         <ul className="sim-notes sim-warnings" data-testid="sim-warnings">
-          {warnings.map((w) => (
+          {taskWarnings.map((w) => (
             <li key={w.id + w.text}>{w.text}</li>
           ))}
         </ul>
       )}
 
-      <table className="sim-table" data-testid="sim-steps">
+      {a.steps.length > 0 && <table className="sim-table" data-testid="sim-steps">
         <thead>
           <tr>
             <th title="Step number, as drawn with Aa → Show step numbers (a sub-process's own steps: 4.1, 4.2)">#</th>
@@ -340,13 +413,16 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
             )
           })}
         </tbody>
-      </table>
+      </table>}
       {steps.length < a.steps.length && (
         <button className="link" onClick={() => setShowAll(true)}>
           Show the {a.steps.length - steps.length} steps no case reaches
         </button>
       )}
+      </>)}
 
+      {sub === 'gateways' && (<>
+      {decisions.length === 0 && boundaries.length === 0 && empty('No decisions yet: a gateway with two or more ways out gets its shares here.')}
       {decisions.length > 0 && (
         <table className="sim-table" data-testid="sim-decisions">
           <thead>
@@ -363,6 +439,12 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
                   <tr key={f.id} {...row(g.id)}>
                     <td className="sim-name" title={`${labelOf(model, g.id)} · ${f.name || labelOf(model, f.target)}`}>
                       {labelOf(model, g.id)} · {f.name || labelOf(model, f.target)}
+                      {f.id === model.flows.filter((x) => x.kind === 'sequence' && x.source === g.id).at(-1)?.id && gatewaySum(g.id) !== undefined && (
+                        <span className="sim-sub-warn" data-testid={`sum:${g.name}`} title="The shares of this decision should add up to 100 %; blank ones share what is left">
+                          {' '}
+                          ⚠ shares add up to {gatewaySum(g.id)} %
+                        </span>
+                      )}
                     </td>
                     <td>
                       <NumField
@@ -414,6 +496,17 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
         </table>
       )}
 
+      </>)}
+
+      {sub === 'resources' && (<>
+      {a.resources.length === 0 && empty('No roles yet: put tasks in lanes (or pools) and the people and load of each role appear here.')}
+      {laneWarnings.length > 0 && (
+        <ul className="sim-notes sim-warnings" data-testid="sim-warnings-lanes">
+          {laneWarnings.map((w) => (
+            <li key={w.id + w.text}>{w.text}</li>
+          ))}
+        </ul>
+      )}
       {a.resources.length > 0 && (
         <table className="sim-table" data-testid="sim-lanes">
           <thead>
@@ -452,15 +545,9 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
       )}
 
       <QueuePanel a={a} model={model} />
-
-      {a.notes.length > 0 && (
-        <ul className="sim-notes" data-testid="sim-notes">
-          {a.notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      )}
-    </div>
+      </>)}
+      </div>
+    </>
   )
 }
 

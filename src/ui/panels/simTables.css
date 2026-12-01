@@ -135,3 +135,17 @@
     max-width: 18ch;
   }
 }
+
+/* The tabs inside Times and costs (v0.25.0): Summary, Tasks, Resources, Gateways. Outside the scrolling body, so they stay in view. */
+.sim-subtabs {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--panel-border);
+}
+.sim-sub-warn {
+  color: var(--error);
+  font-size: 12px;
+}
