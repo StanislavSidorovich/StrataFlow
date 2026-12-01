@@ -46,4 +46,13 @@ describe('simulation warnings', () => {
     expect(task[11]).toBe(1)
     expect(String(task[12])).toContain('WARNING')
   })
+  it('flags a waiting timer without a duration, not one with it, not a message wait', () => {
+    const m = emptyModel('T')
+    const timer = addNode(m, { type: 'event', position: 'intermediate', trigger: 'timer' }, { x: 0, y: 0 }, 'Wait a day')
+    const msg = addNode(m, { type: 'event', position: 'intermediate', trigger: 'message' }, { x: 0, y: 80 }, 'Reply')
+    expect(simWarnings(m).map((w) => w.id)).toEqual([timer.id])
+    timer.sim = { wait: 24 }
+    expect(simWarnings(m)).toEqual([])
+    expect(msg.id).not.toBe(timer.id)
+  })
 })

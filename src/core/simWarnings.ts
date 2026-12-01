@@ -1,5 +1,5 @@
 // Figures that Bizagi's Simulation View turned into zero time or zero resource use (found 2026-11-30): a triangular
-// shape whose most likely value equals its min or its max, and a role with no people. Pure function, no React.
+// shape whose most likely value equals its min or its max, and a role with no people, and a waiting timer without a duration. Pure function, no React.
 import type { FlowModel, FlowNode, Shape } from './metamodel'
 import { labelOf } from './simLabels'
 
@@ -28,6 +28,11 @@ export function simWarnings(m: FlowModel): SimWarning[] {
       const edge = triangularEdge(n.sim?.[key])
       if (edge) out.push({ id: n.id, text: `"${labelOf(m, n.id)}": the most likely value of the ${word} is equal to its ${edge}. Bizagi showed zero time for such a step: put it strictly between min and max.` })
     }
+  }
+  // A timer that waits: no duration means the case does not wait there at all.
+  for (const n of m.nodes) {
+    if (n.type !== 'event' || n.position !== 'intermediate' || n.throwing || n.trigger !== 'timer' || n.sim?.wait) continue
+    out.push({ id: n.id, text: `"${labelOf(m, n.id)}": the timer has no duration, so a case does not wait there. Type how long it waits.` })
   }
   for (const l of m.lanes) {
     if (l.capacity === undefined || l.capacity >= 1) continue

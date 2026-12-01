@@ -23,6 +23,7 @@ import { ValueSelect } from './ValueSelect'
 import { useValueTags } from '../valueTags'
 import { numberOf } from '../../core/stepNumbers'
 import { simWarnings } from '../../core/simWarnings'
+import { commitSim } from './simCommit'
 import './simTables.css'
 
 export interface Kpis {
@@ -70,6 +71,8 @@ interface SimState {
   tab: 'play' | 'figures' | 'run'
   /** The tab inside Times and costs. */
   sub: FigureTab
+  /** The element whose figures window is open on the canvas (a click on it while Simulate is open). */
+  popFor: string | null
   pool: string | undefined
   play: PlayState | null
   baseline: Kpis | null
@@ -80,15 +83,17 @@ export const useSim = create<SimState>()((set) => ({
   open: false,
   tab: 'figures',
   sub: loadSubTab(),
+  popFor: null,
   pool: undefined,
   play: null,
   baseline: loadBaseline(),
-  setOpen: (open) => set({ open, play: null }),
+  setOpen: (open) => set({ open, play: null, popFor: null }),
 }))
 
-// Another document on the canvas (a tab switch, Open): a token play of the old one stops.
+// Another document on the canvas (a tab switch, Open): a token play of the old one stops, and so does a figures window
+// (its element belongs to the old document).
 useEditor.subscribe((s, prev) => {
-  if (s.doc !== prev.doc && useSim.getState().play) useSim.setState({ play: null })
+  if (s.doc !== prev.doc && (useSim.getState().play || useSim.getState().popFor)) useSim.setState({ play: null, popFor: null })
 })
 
 let cache: { model: FlowModel | null; out: Analysis[] } = { model: null, out: [] }
@@ -258,13 +263,7 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
   })
   const warnings = useMemo(() => simWarnings(model), [model])
   const steps = showAll ? a.steps : a.steps.filter((s) => s.runs > 0 || s.missing)
-  /** Runs an edit; returns why it was refused (shown on the field) and keeps the global banner quiet. */
-  const commit = (edit: (m: FlowModel) => void, coalesce: string): string | void => {
-    if (apply(edit, { coalesce })) return
-    const message = useEditor.getState().error ?? 'Not accepted'
-    useEditor.getState().showError(null)
-    return message
-  }
+  const commit = commitSim
   const edit = (id: string, key: 'duration' | 'wait' | 'cost', v: number | undefined) => commit((m) => setSim(m, id, { [key]: v }), `sim:${id}:${key}`)
   const inPool = (n: { participantId?: string }) => (a.poolId ? n.participantId === a.poolId : !n.participantId)
   const boundaries = model.nodes.filter(

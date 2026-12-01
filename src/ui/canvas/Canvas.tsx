@@ -24,6 +24,7 @@ import { addLane, addNode, addPool, connect, flowUnder, insertOnFlow, ModelError
 import type { Severity } from '../../core/lint'
 import { useIssues } from '../panels/Check'
 import { useSim } from '../panels/Simulate'
+import { popKind, SimPopover } from '../panels/SimPopover'
 import { useEditor } from '../store'
 import { ContextMenu } from './ContextMenu'
 import { findJumps } from '../../core/jumps'
@@ -486,6 +487,7 @@ export function Canvas() {
           else setNodes(toNodes(model, selected, page, marks, tokens, changes, removed))
         }}
         onPaneClick={(e) => {
+          if (useSim.getState().popFor) useSim.setState({ popFor: null })
           if (linkFrom) linkTo(e.clientX, e.clientY)
           else if (tool.id === 'flow') startFlow(e.clientX, e.clientY)
           else if (tool.id !== 'select') place(e.clientX, e.clientY, e.shiftKey)
@@ -495,7 +497,9 @@ export function Canvas() {
             if (id && model.participants.some((x) => x.id === id)) useEditor.getState().select(e.ctrlKey || e.metaKey ? [...new Set([...selection, id])] : [id])
           }
         }}
-        onNodeClick={(e) => {
+        onNodeClick={(e, n) => {
+          // Simulate open: a click on a task, a wait or a decision opens its figures window (a click elsewhere closes it).
+          if (useSim.getState().open && tool.id === 'select' && !linkFrom) useSim.setState({ popFor: popKind(model, n.id) ? n.id : null })
           if (linkFrom) linkTo(e.clientX, e.clientY)
           else if (tool.id === 'flow') startFlow(e.clientX, e.clientY)
           // Pools and lanes are clicked by their header: placing there still drops the element at the pointer.
@@ -549,6 +553,7 @@ export function Canvas() {
         <Controls showInteractive={false}>
           <UndoRedo />
         </Controls>
+        <SimPopover />
       </ReactFlow>
       <ContextMenu />
     </div>
