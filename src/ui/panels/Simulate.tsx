@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { ChevronDown, ChevronUp, FastForward, Maximize2, Minimize2, Pin, PinOff, Play, RotateCcw, StepForward, X } from 'lucide-react'
 import { analyseModel, convertTime, littlesLaw, UNIT_NAMES, type Analysis } from '../../core/analysis'
-import type { FlowModel, TimeUnit } from '../../core/metamodel'
+import type { FlowModel, FlowNode, TimeUnit } from '../../core/metamodel'
 import { isDecision } from '../../core/analysis'
 import { parseNum } from '../../core/number'
 import { nodeOf, setCapacity, setFires, setLaneCost, setProbability, setSim, setSimSettings } from '../../core/ops'
@@ -22,6 +22,7 @@ import { MAX_CSS, PanelResizer, RowHighlight, useFocusNote, useFocusOn, useRowLi
 import { ValueSelect } from './ValueSelect'
 import { useValueTags } from '../valueTags'
 import { numberOf } from '../../core/stepNumbers'
+import { simWarnings } from '../../core/simWarnings'
 import './simTables.css'
 
 export interface Kpis {
@@ -78,6 +79,8 @@ const fmt = (x: number | undefined, digits = 2) => (x === undefined ? '—' : St
 const pct = (x: number | undefined) => (x === undefined ? '—' : `${x < 0.1 ? Math.round(x * 1000) / 10 : Math.round(x * 100)} %`)
 /** For the free-text fields of Little's law: whatever does not parse counts as empty. */
 const num = (v: string) => parseNum(v).value
+/** The role of a step: its lane, else its pool. */
+const resourceOf = (m: FlowModel, n: FlowNode) => m.lanes.find((l) => l.id === n.laneId)?.name?.trim() || m.participants.find((p) => p.id === n.participantId)?.name?.trim() || ''
 
 export function SimulatePanel() {
   const model = useEditor((s) => s.model)
@@ -229,6 +232,7 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
     const outs = model.flows.filter((f) => f.kind === 'sequence' && f.source === n.id)
     return isDecision(n, outs.length) && (a.poolId ? n.participantId === a.poolId : !n.participantId)
   })
+  const warnings = useMemo(() => simWarnings(model), [model])
   const steps = showAll ? a.steps : a.steps.filter((s) => s.runs > 0 || s.missing)
   /** Runs an edit; returns why it was refused (shown on the field) and keeps the global banner quiet. */
   const commit = (edit: (m: FlowModel) => void, coalesce: string): string | void => {
@@ -287,11 +291,20 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
 
       <Little a={a} model={model} unit={unit} />
 
+      {warnings.length > 0 && (
+        <ul className="sim-notes sim-warnings" data-testid="sim-warnings">
+          {warnings.map((w) => (
+            <li key={w.id + w.text}>{w.text}</li>
+          ))}
+        </ul>
+      )}
+
       <table className="sim-table" data-testid="sim-steps">
         <thead>
           <tr>
             <th title="Step number, as drawn with Aa → Show step numbers (a sub-process's own steps: 4.1, 4.2)">#</th>
             <th>Activity</th>
+            <th title="The role (lane) that does the step: Bizagi's Resources tab. Set the number of people in the lanes table below">Resource</th>
             <th title="Expected runs per case: 0.3 = in 30 % of cases, 1.25 = once plus a 25 % rework">Runs</th>
             <th title={`Processing time of one run, in ${unit}: the average`}>Duration</th>
             <th title="How the duration varies around its average (the flow analysis uses the average)">Spread<span className="sim-th-sub sim-th-slots" aria-hidden="true"><span>min</span><span>likely</span><span>max</span></span></th>
@@ -313,6 +326,7 @@ function FiguresTab({ a, model, unit }: { a: Analysis; model: FlowModel; unit: s
                     {label}
                   </button>
                 </td>
+                <td className="sim-res" data-testid={`res:${s.name}`}>{node && !s.event ? resourceOf(model, node) : ''}</td>
                 <td>{fmt(s.runs)}</td>
                 <td>{s.event ? '' : <NumField value={node?.sim?.duration} placeholder="?" onCommit={(v) => edit(s.id, 'duration', v)} testid={`dur:${s.name}`} />}</td>
                 <td>{s.event || !node ? '' : <ShapeCell node={node} which="duration" unit={unit} />}</td>

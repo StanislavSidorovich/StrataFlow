@@ -5,14 +5,15 @@
 import { branchShares, convertTime, isDecision } from './analysis'
 import { labelMap } from './simLabels'
 import { stepNumbers } from './stepNumbers'
+import { triangularEdge } from './simWarnings'
 import type { FlowModel, FlowNode, Shape, TimeUnit } from './metamodel'
 import type { Cell, Sheet } from './xlsx'
 
 const bold = (v: string): Cell => ({ v, bold: true })
 const r = (x: number) => Math.round(x * 1e4) / 1e4
 
-export const BIZAGI_COLUMNS = ['#', 'Level', 'Lane', 'Element', 'Setting', 'Distribution in Bizagi', 'Value / Mean', 'Most likely', 'Min', 'Max', 'Std deviation', 'Note']
-type Row = [string, string, string, string, string, Cell, Cell, Cell, Cell, Cell, string]
+export const BIZAGI_COLUMNS = ['#', 'Level', 'Lane', 'Element', 'Setting', 'Distribution in Bizagi', 'Value / Mean', 'Most likely', 'Min', 'Max', 'Std deviation', 'Quantity', 'Note']
+type Row = [string, string, string, string, string, Cell, Cell, Cell, Cell, Cell, Cell, string]
 
 export interface BizagiSheet {
   sheets: Sheet[]
@@ -33,6 +34,9 @@ export function bizagiTime(mean: number | undefined, shape: Shape | undefined, u
   if (shape?.kind === 'exp') return { dist: 'Exponential', value: mins(mean), note: 'Mean.' }
   return { dist: 'Constant', value: mins(mean), note: '' }
 }
+
+/** Bizagi's resource quantity: at least 1 (a quantity of 0 gave zero time and zero use in a test). */
+export const quantityOf = (capacity: number | undefined) => Math.max(1, Math.round(capacity ?? 1))
 
 const hasCost = (m: FlowModel) => m.lanes.some((l) => (l.useCost ?? 0) > 0 || (l.hourlyCost ?? 0) > 0) || m.nodes.some((n) => (n.sim?.cost ?? 0) > 0)
 
@@ -55,16 +59,18 @@ export function bizagiSheet(m: FlowModel, numbered: FlowModel = m): BizagiSheet 
   const laneOf = (n: FlowNode) => m.lanes.find((l) => l.id === n.laneId)?.name?.trim() || m.participants.find((p) => p.id === n.participantId)?.name?.trim() || ''
   const rows: Row[] = []
   const figures = !!arrivals0(m) || m.nodes.some((n) => n.sim && Object.keys(n.sim).length > 0)
-  const blank = (level: string, lane: string, el: string, setting: string, dist: string, note: string): Row => [level, lane, el, setting, dist, null, null, null, null, null, note]
+  const blank = (level: string, lane: string, el: string, setting: string, dist: string, note: string): Row => [level, lane, el, setting, dist, null, null, null, null, null, null, note]
   const time = (level: string, n: FlowNode, setting: string, mean: number | undefined, shape: Shape | undefined, extra = '') => {
     const t = bizagiTime(mean, shape, unit)
     if (!t) return
-    const row = blank(level, laneOf(n), label.get(n.id) ?? n.id, setting, t.dist, [t.note, extra].filter(Boolean).join(' '))
+    const row = blank(level, laneOf(n), label.get(n.id) ?? n.id, setting, t.dist, [t.note, extra, triangularEdge(shape) ? `WARNING: most likely equals ${triangularEdge(shape)}; Bizagi showed zero time for this. Use a value strictly between min and max.` : ''].filter(Boolean).join(' '))
     row[5] = t.value ?? null
     row[6] = t.likely ?? null
     row[7] = t.min ?? null
     row[8] = t.max ?? null
     row[9] = t.sd ?? null
+    // The people of the step's role: Bizagi showed zero use for a resource with quantity 0, so never less than 1.
+    if (setting === 'Processing time') row[10] = quantityOf(m.lanes.find((l) => l.id === n.laneId)?.capacity)
     rows.push(row)
   }
 
@@ -113,7 +119,8 @@ export function bizagiSheet(m: FlowModel, numbered: FlowModel = m): BizagiSheet 
   // Level 3: people per lane.
   for (const l of m.lanes) {
     const row = blank('3 Resources', '', l.name?.trim() || 'Lane', 'Resource (role) and its quantity', '', 'Create the role, give it this many people, assign it to the lane\'s activities.')
-    row[5] = l.capacity ?? 1
+    row[5] = quantityOf(l.capacity)
+    row[10] = quantityOf(l.capacity)
     rows.push(row)
   }
 
@@ -128,7 +135,7 @@ export function bizagiSheet(m: FlowModel, numbered: FlowModel = m): BizagiSheet 
   const body: Cell[][] = figures && rows.length
     ? [BIZAGI_COLUMNS.map(bold), ...rows.map((x): Cell[] => [noByLabel.get(x[2]) ?? null, ...x])]
     : [['Flow holds no simulation figures yet (nothing typed in the Simulate tab): there is nothing to enter in Bizagi.']]
-  return { sheets: [{ name: 'Bizagi entry', rows: [...title, ...body], widths: [7, 14, 22, 34, 44, 18, 12, 12, 10, 10, 12, 60] }], rows: figures ? rows.length : 0 }
+  return { sheets: [{ name: 'Bizagi entry', rows: [...title, ...body], widths: [7, 14, 22, 34, 44, 18, 12, 12, 10, 10, 12, 10, 60] }], rows: figures ? rows.length : 0 }
 }
 
 export const bizagiSheetFileName = (m: FlowModel) => `${(m.name || 'process').trim().replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '-').toLowerCase()}-bizagi-entry.xlsx`
