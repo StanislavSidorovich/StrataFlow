@@ -9,6 +9,7 @@ import {
   CircleAlert,
   CircleCheck,
   CircleHelp,
+  ClipboardCheck,
   Download,
   FileDown,
   Image as ImageIcon,
@@ -48,8 +49,9 @@ import { TOOLS } from './canvas/Palette'
 import { copySelection, cutSelection, duplicateSelection, groupSelection, layoutNow, pasteClipboard, renameElement, ungroupSelection } from './actions'
 import { exportImage, type ExportPreset } from './exportImage'
 import { exportBizagiProject, exportBizagiSheet, exportBizagiSimulation, exportBpmn, openFiles, saveModel, saveModelAs } from './files'
-import { FEEDBACK_URL } from './links'
-import { Menu } from './Menu'
+import { openLab } from './labLink'
+import { EXAM_PREP, FEEDBACK_URL } from './links'
+import { Menu, type MenuItem } from './Menu'
 import { presentExample } from './story/present'
 import { shareFromHash } from '../core/shareLink'
 import { shareNow } from './share'
@@ -427,6 +429,18 @@ export function App() {
               ]}
             />
           </div>
+          <div className="topbar-exam">
+            <Menu
+              label={
+                <>
+                  Exam<span className="exam-long"> prep</span>
+                </>
+              }
+              icon={<ClipboardCheck size={15} />}
+              testid="exam-menu"
+              items={examItems('exam')}
+            />
+          </div>
           <Menu
             label="Help"
             icon={<CircleHelp size={15} />}
@@ -440,6 +454,9 @@ export function App() {
                   showSide()
                 },
               },
+              'sep',
+              ...examItems('help'),
+              'sep',
               ...(FEEDBACK_URL
                 ? [{ label: 'Send feedback…', icon: <MessageSquare size={15} />, title: 'Stuck or found a mistake? A short form, no account needed', testid: 'feedback', onPick: () => window.open(FEEDBACK_URL, '_blank', 'noopener') }]
                 : []),
@@ -542,6 +559,18 @@ export function App() {
       <WelcomeCard onOpenFile={() => input.current?.click()} />
     </div>
   )
+}
+
+/** The BPM course in Quaera Lab, for the Exam prep menu and Help. */
+function examItems(where: 'exam' | 'help'): MenuItem[] {
+  return EXAM_PREP.map((x) => ({
+    label: x.label,
+    icon: x.id === 'theory' ? <BookOpen size={15} /> : <ClipboardCheck size={15} />,
+    title: 'Exam prep: opens in Quaera Lab, your process stays here',
+    testid: `${where}-${x.id}`,
+    href: x.url,
+    onClick: (e) => void openLab(x.url, e),
+  }))
 }
 
 /** On a phone: the app is made for a bigger screen; what works here is reading. Asked once per browser. */

@@ -9,10 +9,13 @@ export interface MenuItem {
   keys?: string
   title?: string
   testid?: string
-  onPick: () => void
+  /** Makes the item a real link (opens in a new tab), so middle click works; `onClick` may take the click over. */
+  href?: string
+  onClick?: (e: React.MouseEvent) => void
+  onPick?: () => void
 }
 
-export function Menu({ label, icon, items, testid }: { label: string; icon?: React.ReactNode; items: (MenuItem | 'sep')[]; testid?: string }) {
+export function Menu({ label, icon, items, testid }: { label: React.ReactNode; icon?: React.ReactNode; items: (MenuItem | 'sep')[]; testid?: string }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -33,13 +36,31 @@ export function Menu({ label, icon, items, testid }: { label: string; icon?: Rea
   return (
     <div className="menu" ref={box}>
       <button className={`btn${open ? ' is-open' : ''}`} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} data-testid={testid}>
-        {icon} {label && <span className="menu-label">{label}</span>} <ChevronDown size={13} />
+        {icon && <span className="menu-icon-lead">{icon}</span>} {label && <span className="menu-label">{label}</span>} <ChevronDown size={13} />
       </button>
       {open && (
         <div className="menu-list" role="menu">
           {items.map((it, i) =>
             it === 'sep' ? (
               <hr key={i} />
+            ) : it.href ? (
+              <a
+                key={i}
+                role="menuitem"
+                href={it.href}
+                target="_blank"
+                rel="noopener"
+                title={it.title}
+                data-testid={it.testid}
+                onClick={(e) => {
+                  it.onClick?.(e)
+                  // Later: a link taken out of the page during its own click does not open.
+                  setTimeout(() => setOpen(false))
+                }}
+              >
+                <span className="menu-icon">{it.icon}</span>
+                <span>{it.label}</span>
+              </a>
             ) : (
               <button
                 key={i}
@@ -48,7 +69,7 @@ export function Menu({ label, icon, items, testid }: { label: string; icon?: Rea
                 data-testid={it.testid}
                 onClick={() => {
                   setOpen(false)
-                  it.onPick()
+                  it.onPick?.()
                 }}
               >
                 <span className="menu-icon">{it.icon}</span>

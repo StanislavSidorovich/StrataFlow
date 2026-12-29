@@ -11,7 +11,8 @@ import { caseById, CASES } from '../data/cases'
 import { LESSONS } from '../data/lessons'
 import { LEVELS } from '../data/trainer'
 import { newProcess } from './docs'
-import { FEEDBACK_URL } from './links'
+import { openLab } from './labLink'
+import { EXAM_PREP, FEEDBACK_URL } from './links'
 import { startTour } from './trainer/Tour'
 import { useTrainer } from './trainer/trainerStore'
 
@@ -140,6 +141,17 @@ export function WelcomeCard({ onOpenFile }: { onOpenFile: () => void }) {
             </button>
           </section>
         </div>
+
+        <p className="welcome-exam">
+          <span>
+            <strong>Exam prep</strong> in Quaera Lab:
+          </span>
+          {EXAM_PREP.map((x) => (
+            <a key={x.id} href={x.url} target="_blank" rel="noopener" onClick={(e) => void openLab(x.url, e)} data-testid={`welcome-${x.id}`}>
+              {x.label}
+            </a>
+          ))}
+        </p>
 
         <p className="welcome-small">
           Free, unofficial student tool. Works offline; files open in Bizagi Modeler. Course deliverables are still made in Bizagi.

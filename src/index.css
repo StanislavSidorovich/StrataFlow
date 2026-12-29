@@ -336,6 +336,9 @@ svg.is-ok {
 .menu {
   position: relative;
 }
+.menu-icon-lead {
+  display: inline-flex;
+}
 .menu-list {
   position: absolute;
   top: calc(100% + 4px);
@@ -352,7 +355,10 @@ svg.is-ok {
   left: auto;
   right: 0;
 }
-.menu-list button {
+.menu-list button,
+.menu-list a {
+  text-decoration: none;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -366,8 +372,12 @@ svg.is-ok {
   text-align: left;
   cursor: pointer;
 }
-.menu-list button:hover {
+.menu-list button:hover,
+.menu-list a:hover {
   background: var(--accent-soft);
+}
+.topbar-right .menu-list a {
+  white-space: nowrap;
 }
 .menu-icon {
   display: inline-flex;
@@ -1403,6 +1413,28 @@ button.link {
   white-space: nowrap;
 }
 
+/* Exam prep keeps a word as the bar narrows ("Exam"), so it stays findable without squeezing the process
+   name; with no room left it is in Help. */
+@media (max-width: 1279px) {
+  .topbar-exam .exam-long,
+  .topbar-exam .menu-icon-lead {
+    display: none;
+  }
+}
+@media (max-width: 1099px) {
+  .topbar-right .menu-label {
+    display: none;
+  }
+  .topbar-right .topbar-exam .menu-label {
+    display: inline;
+  }
+}
+@media (max-width: 767px) {
+  .topbar-exam {
+    display: none;
+  }
+}
+
 /* Narrow: icons only in the top bar (the title says what each does). */
 @media (max-width: 1099px) {
   .topbar .btn-label,
@@ -1470,7 +1502,8 @@ button.link {
     width: 14px;
     height: 14px;
   }
-  .menu-list button {
+  .menu-list button,
+  .menu-list a {
     min-height: 40px;
   }
   .react-flow__controls-button {
@@ -1695,6 +1728,16 @@ button.link {
   margin-bottom: 16px;
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+.welcome-exam {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+.welcome-exam a {
+  color: var(--accent);
 }
 .welcome-small {
   margin: 16px 0 10px;
