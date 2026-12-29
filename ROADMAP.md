@@ -502,6 +502,12 @@ Edge cases: no storage (the tab is kept for this visit); a stored tab that no lo
 Open question (owner, not built): finances (cost, one-off investments, payback) are outside this work.
 Built with: Sonnet 5.5 (Claude Code), effort medium.
 
+### 2026-12-29 · Exam prep button (v0.27.0)
+
+- Header menu **Exam prep** (from 768 px, short label "Exam" below 1280 px), the same two links in Help and Welcome: BPM Theory in short (`lab.quaera.app/#course=bpm&theory=1`) and the mock exam (`#mock=bpm`). The course itself lives in Quaera Lab. Addresses: `src/ui/links.ts`; one named window `quaera-lab`: `src/ui/labLink.ts`.
+- **Open:** with the Update button shown, the header is wider than a phone screen (it was so before this change); the click from the installed app is covered only by a test.
+- Built with: Sonnet 5.6 (Claude Code), effort medium.
+
 ### 2026-12-01 · Simulate: figures window on a click (v0.26.0)
 Owner, after Bizagi: parameters are set in a window opened by a click on the element. With Simulate open, a click on a task, a waiting event (timer, message), a decision gateway or a boundary event opens a small window next to it (`ui/panels/SimPopover.tsx`, state `useSim.popFor`). Task: processing and waiting with their min / likely / max shape (the same `ShapeCell`), the role and its Quantity (the lane's capacity, one for the whole role). Decision: the share of every branch, with a hint when the typed shares do not make 100 %. Waiting event: Duration (a timer) or Waiting. Boundary event: Happens in %. Same ops as the tables (`setSim`, `setCapacity`, `setProbability`, `setFires`) through one `commitSim`, so the window and the table always show one value, and Undo works. The warnings (likely = min or max, role with 0 people) show in the window; new warning: an intermediate timer without a duration. Closes with the x, Esc, a click on the empty canvas, another element, a tab switch or closing Simulate.
 Edge cases: `12,5` is read by the same parser as the table; two process tabs open (the window belongs to the document, a tab switch closes it, so figures never go to the other process); phone (width under 600): a sheet fixed to the foot of the screen, outside the canvas layer; desktop: placed right of the element, else left, pulled up to stay inside the canvas; a task outside any lane has no Quantity field.
